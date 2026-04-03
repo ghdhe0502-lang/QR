@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مولد QR Code للروابط</title>
+    <style>
+        body {
+            font-family: 'Tahoma', sans-serif;
+            background: #f4f4f9;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+        .container {
+            background: white;
+            max-width: 550px;
+            width: 100%;
+            padding: 30px 25px;
+            border-radius: 20px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+        h1 {
+            color: #2c3e66;
+            margin-bottom: 10px;
+        }
+        .sub {
+            color: #5f6c84;
+            margin-bottom: 30px;
+        }
+        input {
+            width: 90%;
+            padding: 14px 18px;
+            font-size: 1rem;
+            border: 2px solid #ddd;
+            border-radius: 40px;
+            outline: none;
+            transition: 0.2s;
+            margin-bottom: 20px;
+            font-family: inherit;
+        }
+        input:focus {
+            border-color: #4a6fa5;
+            box-shadow: 0 0 0 3px rgba(74,111,165,0.2);
+        }
+        button {
+            background: #2c3e66;
+            color: white;
+            border: none;
+            padding: 12px 28px;
+            font-size: 1.1rem;
+            border-radius: 40px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: 0.2s;
+            margin: 5px;
+        }
+        button:hover {
+            background: #1e2b46;
+            transform: scale(0.97);
+        }
+        .qr-container {
+            margin: 30px 0 20px;
+            display: flex;
+            justify-content: center;
+        }
+        canvas {
+            background: white;
+            padding: 15px;
+            border-radius: 24px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+            max-width: 100%;
+            height: auto;
+        }
+        .download-btn {
+            background: #4c9f70;
+            margin-top: 10px;
+        }
+        .download-btn:hover {
+            background: #3a7c57;
+        }
+        .error {
+            color: #c74e3a;
+            margin-top: 15px;
+            font-size: 0.9rem;
+        }
+        footer {
+            margin-top: 30px;
+            font-size: 0.8rem;
+            color: #8e9aaf;
+        }
+    </style>
+    <!-- استيراد مكتبة QRCode.js -->
+    <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+</head>
+<body>
+<div class="container">
+    <h1>📱 مولد QR Code للروابط</h1>
+    <div class="sub">أدخل رابطاً (URL) وسيتم إنشاء رمز QR فوري</div>
+
+    <input type="url" id="linkInput" placeholder="https://example.com أو أي رابط" dir="ltr">
+    <div>
+        <button id="generateBtn">🔲 إنشاء QR Code</button>
+        <button id="downloadBtn" class="download-btn hidden">⬇️ تحميل الصورة (PNG)</button>
+    </div>
+
+    <div class="qr-container" id="qrCodeContainer"></div>
+    <div id="errorMsg" class="error"></div>
+    <footer>✦ اكتب الرابط ثم اضغط "إنشاء" ✦</footer>
+</div>
+
+<script>
+    // عناصر DOM
+    const linkInput = document.getElementById('linkInput');
+    const generateBtn = document.getElementById('generateBtn');
+    const downloadBtn = document.getElementById('downloadBtn');
+    const qrContainer = document.getElementById('qrCodeContainer');
+    const errorMsg = document.getElementById('errorMsg');
+
+    let currentQR = null;   // لتخزين كائن QRCode الحالي
+
+    // وظيفة لتنظيف الـ QR السابق
+    function clearQR() {
+        if (currentQR) {
+            // إزالة العنصر canvas الذي أنشأته المكتبة
+            const oldCanvas = qrContainer.querySelector('canvas');
+            if (oldCanvas) oldCanvas.remove();
+            const oldTable = qrContainer.querySelector('table');
+            if (oldTable) oldTable.remove();
+            currentQR = null;
+        }
+        errorMsg.innerText = '';
+        downloadBtn.style.display = 'none';
+    }
+
+    // دالة لإنشاء QR Code جديد
+    function generateQRCode(url) {
+        clearQR();
+
+        if (!url || url.trim() === '') {
+            errorMsg.innerText = '⚠️ الرجاء إدخال رابط أولاً';
+            return false;
+        }
+
+        // تحقق بسيط من صحة الرابط (يبدأ بـ http:// أو https://)
+        let finalUrl = url.trim();
+        if (!finalUrl.startsWith('http://') && !finalUrl.startsWith('https://')) {
+            // يمكن إضافة https:// تلقائياً ليسهل على المستخدم
+            finalUrl = 'https://' + finalUrl;
+        }
+
+        try {
+            // إنشاء QR Code داخل الحاوية باستخدام المكتبة
+            // المعامل الثاني: النص (الرابط), الثالث: عرض/ارتفاع الخيارات
+            currentQR = new QRCode(qrContainer, {
+                text: finalUrl,
+                width: 220,
+                height: 220,
+                colorDark: "#1a2a44",
+                colorLight: "#ffffff",
+                correctLevel: QRCode.CorrectLevel.M
+            });
+
+            // إظهار زر التحميل بعد نجاح الإنشاء
+            downloadBtn.style.display = 'inline-block';
+            errorMsg.innerText = '✅ تم إنشاء رمز QR بنجاح!';
+            return true;
+        } catch (err) {
+            errorMsg.innerText = '❌ خطأ: الرابط غير صالح أو مشكلة في الإنشاء';
+            console.error(err);
+            return false;
+        }
+    }
+
+    // حدث زر الإنشاء
+    generateBtn.addEventListener('click', () => {
+        let rawLink = linkInput.value;
+        generateQRCode(rawLink);
+    });
+
+    // حدث زر التحميل (حفظ الصورة)
+    downloadBtn.addEventListener('click', () => {
+        // نبحث عن عنصر canvas الذي أنشأته QRCode.js
+        const canvas = qrContainer.querySelector('canvas');
+        if (!canvas) {
+            errorMsg.innerText = '❌ لا يوجد QR code لتحميله، حاول إنشاءه أولاً.';
+            return;
+        }
+
+        try {
+            // تحويل canvas إلى رابط بيانات PNG
+            const link = document.createElement('a');
+            link.download = 'qr_code.png';
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+            errorMsg.innerText = '📸 جاري تحميل الصورة...';
+            setTimeout(() => {
+                if (errorMsg.innerText.includes('تحميل')) errorMsg.innerText = '✅ تم التحميل!';
+            }, 1000);
+        } catch (err) {
+            errorMsg.innerText = 'فشل تحميل الصورة';
+        }
+    });
+
+    // إمكانية الضغط على Enter في حقل الإدخال
+    linkInput.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') {
+            generateQRCode(linkInput.value);
+        }
+    });
+
+    // رسالة ترحيبية تجريبية صغيرة
+    console.log('موقع مولد QR جاهز');
+</script>
+</body>
+</html>
